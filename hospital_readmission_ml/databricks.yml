@@ -1,0 +1,46 @@
+# Declarative Automation Bundle for the Hospital 30-Day Readmission Risk project.
+# Deploy:  databricks bundle deploy -t <dev|staging|prod>
+# Run:     databricks bundle run readmission_ml_pipeline -t <target>
+bundle:
+  name: hospital_readmission_ml
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog catalog for all tables, volumes and models
+    default: labuser19096840_1797111395
+  schema:
+    description: Schema for this environment
+    default: readmission_dev
+  experiment_path:
+    description: MLflow experiment path
+    default: /Users/${workspace.current_user.userName}/hospital_readmission_ml_${bundle.target}
+  n_patients:
+    description: Number of synthetic patients to generate
+    default: "20000"
+
+targets:
+  dev:
+    default: true
+    mode: development
+    variables:
+      schema: readmission_dev
+
+  staging:
+    mode: development
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/staging
+    variables:
+      schema: readmission_staging
+
+  prod:
+    mode: production
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/prod
+    variables:
+      schema: readmission_prod
+    permissions:
+      - user_name: ${workspace.current_user.userName}
+        level: CAN_MANAGE

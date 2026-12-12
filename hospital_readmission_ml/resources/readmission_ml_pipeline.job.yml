@@ -1,0 +1,40 @@
+# Lakeflow Job: unit tests gate the end-to-end ML pipeline (ingest -> silver -> gold -> train -> register -> score -> monitor).
+resources:
+  jobs:
+    readmission_ml_pipeline:
+      name: hospital-readmission-ml-pipeline
+      description: Weekly retraining and scoring of the 30-day readmission risk model.
+      tags:
+        project: hospital_readmission_ml
+        domain: healthcare
+      max_concurrent_runs: 1
+      queue:
+        enabled: true
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: experiment_path
+          default: ${var.experiment_path}
+        - name: n_patients
+          default: ${var.n_patients}
+        - name: reset
+          default: "false"
+      tasks:
+        - task_key: unit_tests
+          description: Run the pytest suite; the pipeline only runs when all tests pass.
+          notebook_task:
+            notebook_path: ../notebooks/run_unit_tests.ipynb
+
+        - task_key: train_and_score
+          description: End-to-end medallion pipeline, training, registration, batch scoring and monitoring.
+          depends_on:
+            - task_key: unit_tests
+          notebook_task:
+            notebook_path: ../notebooks/readmission_end_to_end.ipynb
+
+      schedule:
+        quartz_cron_expression: "0 0 6 ? * MON"
+        timezone_id: UTC
+        pause_status: PAUSED
